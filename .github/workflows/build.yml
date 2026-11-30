@@ -20,12 +20,26 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Extract project ZIP
+        run: |
+          ZIP_FILE="$(find . -maxdepth 1 -type f -name '*.zip' -print -quit)"
+          if [ -z "$ZIP_FILE" ]; then
+            echo "No project ZIP found in repository root."
+            exit 1
+          fi
+          mkdir -p project
+          unzip -o "$ZIP_FILE" -d project
+          if [ ! -f project/pom.xml ]; then
+            echo "pom.xml was not found at the ZIP root."
+            find project -maxdepth 4 -type f
+            exit 1
+          fi
       - name: Build with Maven
-        run: mvn -B -U clean package
+        run: mvn -B -U -f project/pom.xml clean package
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: BsRankUp-JAR
-          path: target/*.jar
+          path: project/target/*.jar
           if-no-files-found: error
           retention-days: 14
